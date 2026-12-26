@@ -669,5 +669,15 @@
     });
   }
 
-  window.PlannerTickets = { init, pageHTML, handleClick, handleSubmit };
+  // Used by the calendar: colour, label and icon for a ticket, and a way to open its full card.
+  function iconName(t) {
+    return TICKET_ICON[catInfo(t).iconKey] || TICKET_ICON.custom;
+  }
+
+  function openDetail(id) {
+    const ticket = ctx.getState().tickets.find((t) => t.id === id);
+    if (ticket) ctx.openSheet(detailHTML(ticket));
+  }
+
+  window.PlannerTickets = { init, pageHTML, handleClick, handleSubmit, info: catInfo, iconName, openDetail };
 })();

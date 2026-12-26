@@ -66,12 +66,13 @@
   }[c]));
   const fmt = (n) => Number((+n || 0).toFixed(2)).toLocaleString('en-IN');
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-
-  // Back arrow shown before the page title. It returns to the home page.
-  const backBtn = () => `<button class="icon-plain back" data-nav="home" aria-label="Back to home">${Icons.svg('arrow-left')}</button>`;
+  const icon = (name, cls = '') => Icons.svg(name, cls);
 
   const WIN_LABEL = { day: 'today', week: 'this week', month: 'this month' };
   const WIN_NAME = { day: 'Daily', week: 'Weekly', month: 'Monthly' };
+
+  // Back arrow shown before a page title. It returns to the home page.
+  const backBtn = () => `<button class="icon-plain back" data-nav="home" aria-label="Back to home">${icon('arrow-left')}</button>`;
 
   /* Period keys: one bucket per day, ISO week or calendar month. */
   function localKey(d) {
@@ -111,11 +112,6 @@
     return { per, cur, total, pct, done: cur >= per - 1e-9 };
   }
 
-  function greeting() {
-    const h = new Date().getHours();
-    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  }
-
   function todayStr() {
     return new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
@@ -127,7 +123,7 @@
     document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#0E1A2B' : '#14213D';
   }
 
-  /* ---------- Toast, sheet, drawer ---------- */
+  /* ---------- Toast and sheet ---------- */
   let toastTimer;
   function toast(msg) {
     const el = $('#toast');
@@ -153,58 +149,29 @@
     document.activeElement?.blur();
   }
 
-  function setDrawer(open) {
-    $('#drawer').classList.toggle('open', open);
-    $('#overlay').classList.toggle('show', open);
-    $('#menuBtn').setAttribute('aria-expanded', String(open));
-    $('#menuBtn').innerHTML = Icons.svg(open ? 'xmark' : 'menu');
-    $('#drawer').setAttribute('aria-hidden', String(!open));
-    if (open) renderDrawer();
-  }
-
-  const NAV = [
-    ['home', 'Home'], ['goals', 'Goals'], ['money', 'Money'], ['tickets', 'Tickets'], ['calendar', 'Calendar']
+  /* ---------- Floating toolbar and top bar ---------- */
+  const TOOLBAR = [
+    ['home', 'Home', 'home'],
+    ['goals', 'Goals', 'trophy'],
+    ['money', 'Money', 'wallet'],
+    ['tickets', 'Tickets', 'ticket']
   ];
 
-  const NAV_ICON = { home: 'home', goals: 'trophy', money: 'wallet', tickets: 'ticket', calendar: 'calendar' };
-
-  function renderDrawer() {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    const initial = esc((state.name || '?').trim().charAt(0).toUpperCase());
-    $('#drawer').innerHTML = `
-      <div class="drawer-head">
-        <div class="avatar">${initial}</div>
-        <div>
-          <div class="dname">${esc(state.name || 'Set your name')}</div>
-          <button class="link" data-act="rename">Change name</button>
-        </div>
-      </div>
-      <nav class="menu">
-        ${NAV.map(([v, label]) => `<button class="nav-item ${view === v ? 'active' : ''}" data-nav="${v}">${Icons.svg(NAV_ICON[v])}<span>${label}</span></button>`).join('')}
-      </nav>
-      <div class="menu-foot">
-        <button class="row" data-act="theme"><span>Dark mode</span><span class="switch ${dark ? 'on' : ''}"></span></button>
-        <button class="row" data-act="export"><span>Export backup</span></button>
-        <button class="row" data-act="import"><span>Import backup</span></button>
-      </div>`;
+  function renderChrome() {
+    const hasName = !!state.name;
+    $('#toolbar').hidden = !hasName;
+    $('#settingsBtn').hidden = !hasName;
+    $('#toolbar').innerHTML = TOOLBAR.map(([v, label, ic]) => `
+      <button class="tb-item ${view === v ? 'active' : ''}" data-nav="${v}" aria-label="${label}">
+        ${icon(ic)}<span>${label}</span>
+      </button>`).join('');
   }
 
   /* ---------- Views ---------- */
-  const icon = (v) => Icons.svg(NAV_ICON[v]);
-
-  function sectionCard(v, title, sub, live) {
-    return `
-      <button class="card" data-nav="${v}">
-        <span class="card-ico">${icon(v)}</span>
-        <span class="card-txt"><b>${title}</b><small>${sub}</small></span>
-        ${live ? '' : '<span class="soon">Soon</span>'}
-      </button>`;
-  }
-
-  function tileHTML(g) {
+  function tileHTML(g, i) {
     const s = goalStats(g);
     return `
-      <button class="tile ${s.done ? 'done' : ''}" data-act="log" data-id="${g.id}">
+      <button class="tile ${s.done ? 'done' : ''}" style="--d:${i * 60}ms" data-act="log" data-id="${g.id}">
         <span class="ring" style="--p:${s.pct.toFixed(1)}"><span>${s.done ? '✓' : Math.round(s.pct) + '%'}</span></span>
         <span class="tile-body">
           <h3>${esc(g.name)}</h3>
@@ -229,26 +196,18 @@
   }
 
   function homeHTML() {
-    const hasData = state.goals.length > 0;
-    const tiles = state.goals.length
-      ? state.goals.map(tileHTML).join('')
-      : '<div class="empty">No goals yet. Add one from Goals.</div>';
+    const hasData = state.goals.length > 0 || (state.tickets || []).length > 0;
+    const goals = state.goals.length
+      ? `<div class="tiles">${state.goals.map(tileHTML).join('')}</div>`
+      : '';
 
     return `
       <section class="hero page-enter">
-        <p class="hi">${greeting()}</p>
         <h1>${hasData ? 'Welcome back' : 'Welcome'}, ${esc(state.name)}</h1>
         <p class="date">${todayStr()}</p>
       </section>
-      <h2 class="section-title">Today's tasks</h2>
-      <div class="tiles">${tiles}</div>
-      <h2 class="section-title">Your planner</h2>
-      <div class="grid">
-        ${sectionCard('goals', 'Goals', 'Yearly targets, split up', true)}
-        ${sectionCard('money', 'Money', 'Spending and autopay', false)}
-        ${sectionCard('tickets', 'Tickets', 'Passes and boarding', true)}
-        ${sectionCard('calendar', 'Calendar', 'Everything by date', false)}
-      </div>`;
+      ${goals}
+      ${window.PlannerCalendar.homeHTML()}`;
   }
 
   function goalsHTML() {
@@ -260,8 +219,8 @@
               <p class="muted">${fmt(g.target)} ${esc(g.unit)} a year · ${fmt(goalStats(g).per)} ${esc(g.unit)} ${WIN_NAME[g.window].toLowerCase()}</p>
             </div>
             <div class="row-actions">
-              <button class="icon-plain" data-act="edit" data-id="${g.id}" aria-label="Edit ${esc(g.name)}">${Icons.svg('edit-pencil')}</button>
-              <button class="icon-plain danger" data-act="delete" data-id="${g.id}" aria-label="Delete ${esc(g.name)}">${Icons.svg('trash')}</button>
+              <button class="icon-plain" data-act="edit" data-id="${g.id}" aria-label="Edit ${esc(g.name)}">${icon('edit-pencil')}</button>
+              <button class="icon-plain danger" data-act="delete" data-id="${g.id}" aria-label="Delete ${esc(g.name)}">${icon('trash')}</button>
             </div>
           </div>`).join('')
       : '<div class="empty">Add a goal, like "12 books a year", and split it into days, weeks or months.</div>';
@@ -270,14 +229,42 @@
       <section class="page-enter">
         <div class="page-head">
           <div class="page-title">${backBtn()}<h1>Goals</h1></div>
-          <button class="icon-plain add" data-act="new" aria-label="New goal">${Icons.svg('plus')}</button>
+          <button class="icon-plain add" data-act="new" aria-label="New goal">${icon('plus')}</button>
         </div>
         <div class="stack">${list}</div>
       </section>`;
   }
 
+  function settingsHTML() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    return `
+      <section class="page-enter">
+        <div class="page-head">
+          <div class="page-title">${backBtn()}<h1>Settings</h1></div>
+        </div>
+        <div class="stack">
+          <div class="row-card">
+            <div>
+              <h3>Name</h3>
+              <p class="muted">${esc(state.name)}</p>
+            </div>
+            <button class="btn" data-act="rename">Change</button>
+          </div>
+          <button class="row-card set-row" data-act="theme">
+            <span>Dark mode</span><span class="switch ${dark ? 'on' : ''}"></span>
+          </button>
+          <button class="row-card set-row" data-act="export">
+            <span>Export backup</span>${icon('download')}
+          </button>
+          <button class="row-card set-row" data-act="import">
+            <span>Import backup</span>${icon('upload')}
+          </button>
+        </div>
+      </section>`;
+  }
+
   function comingSoonHTML(v) {
-    const label = NAV.find(([key]) => key === v)?.[1] || 'This section';
+    const label = TOOLBAR.find(([key]) => key === v)?.[1] || 'This section';
     return `
       <section class="page-enter">
         <div class="page-head"><div class="page-title">${backBtn()}<h1>${label}</h1></div></div>
@@ -285,12 +272,12 @@
       </section>`;
   }
 
-  /* ---------- Sheets ---------- */
+  /* ---------- Goal sheets ---------- */
   function goalFormHTML(g) {
     const v = g || { name: '', target: '', unit: '', window: 'month' };
     return `
       <h2>${g ? 'Edit goal' : 'New goal'}</h2>
-      <form data-form="goal" data-id="${g ? g.id : ''}" class="stack">
+      <form data-form="goal" data-id="${g ? g.id : ''}" class="stack" style="margin-top:14px">
         <label>Activity
           <input name="name" required maxlength="40" placeholder="e.g. Book reading" value="${esc(v.name)}">
         </label>
@@ -309,6 +296,16 @@
         </label>
         <button class="btn primary block">Save goal</button>
       </form>`;
+  }
+
+  function editChoiceHTML(name) {
+    return `
+      <h2>Update ${esc(name)}</h2>
+      <p class="muted">Do you want to keep the progress you've already logged, or start this goal again?</p>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn primary block" data-act="keep-progress">Continue where we left off</button>
+        <button class="btn block danger" data-act="reset-progress">Erase old data</button>
+      </div>`;
   }
 
   function logFormHTML(g) {
@@ -336,16 +333,6 @@
       </form>`;
   }
 
-  function editChoiceHTML(name) {
-    return `
-      <h2>Update ${esc(name)}</h2>
-      <p class="muted">Do you want to keep the progress you've already logged, or start this goal again?</p>
-      <div class="stack" style="margin-top:16px">
-        <button class="btn primary block" data-act="keep-progress">Continue where we left off</button>
-        <button class="btn block danger" data-act="reset-progress">Erase old data</button>
-      </div>`;
-  }
-
   async function applyPendingEdit(reset) {
     if (!pendingEdit) return;
     const goal = state.goals.find((g) => g.id === pendingEdit.id);
@@ -363,6 +350,7 @@
   /* ---------- Render ---------- */
   function render() {
     applyTheme();
+    renderChrome();
     if (!state.name) {
       app.innerHTML = onboardingHTML();
       return;
@@ -370,7 +358,8 @@
     const views = {
       home: homeHTML,
       goals: goalsHTML,
-      tickets: () => window.PlannerTickets.pageHTML()
+      tickets: () => window.PlannerTickets.pageHTML(),
+      settings: settingsHTML
     };
     app.innerHTML = views[view] ? views[view]() : comingSoonHTML(view);
   }
@@ -399,17 +388,13 @@
 
   /* ---------- Events ---------- */
   document.addEventListener('click', async (e) => {
-    if (e.target.id === 'overlay') return setDrawer(false);
     if (e.target.id === 'sheet') return closeSheet();
-    if (e.target.closest('#menuBtn')) return setDrawer(!$('#drawer').classList.contains('open'));
 
     const nav = e.target.closest('[data-nav]');
-    if (nav) {
-      setDrawer(false);
-      return go(nav.dataset.nav);
-    }
+    if (nav) return go(nav.dataset.nav);
 
     if (window.PlannerTickets.handleClick(e)) return;
+    if (window.PlannerCalendar.handleClick(e)) return;
 
     const el = e.target.closest('[data-act]');
     if (!el) return;
@@ -442,14 +427,13 @@
         await applyPendingEdit(true);
         break;
       case 'rename':
-        setDrawer(false);
         openSheet(nameFormHTML());
         break;
       case 'theme':
         state.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         applyTheme();
-        renderDrawer();
         await save();
+        render();
         break;
       case 'export':
         exportData();
@@ -525,8 +509,9 @@
 
   /* ---------- Boot ---------- */
   async function init() {
-    $('#menuBtn').innerHTML = Icons.svg('menu');
+    $('#settingsBtn').innerHTML = icon('settings');
     await load();
+
     window.PlannerTickets.init({
       getState: () => state,
       save,
@@ -536,6 +521,11 @@
       toast,
       uid
     });
+    window.PlannerCalendar.init({
+      getState: () => state,
+      render
+    });
+
     applyTheme();
     render();
     if ('serviceWorker' in navigator) {

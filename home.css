@@ -1,0 +1,197 @@
+/* Home page: calendar, floating toolbar and settings. Loaded last, so it can override earlier rules. */
+
+/* ---------- Top bar: brand left, settings right ---------- */
+.topbar { justify-content: space-between; }
+.settings-btn { margin-left: auto; }
+
+/* ---------- Floating toolbar ---------- */
+.toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(92vw, 380px);
+  display: flex; justify-content: space-between; gap: 4px;
+  padding: 8px;
+  background: var(--surface);
+  border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(10, 16, 28, .14), 0 1px 0 var(--line);
+}
+
+.tb-item {
+  flex: 1; min-width: 0;
+  border: 0; background: none;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 4px;
+  border-radius: 20px;
+  color: var(--muted);
+  font-size: .72rem; font-weight: 600;
+  transition: background .35s var(--ease-out), color .35s var(--ease-out), transform .2s var(--ease-out);
+}
+.tb-item .ico { width: 22px; height: 22px; }
+.tb-item:active { transform: scale(.94); }
+.tb-item.active { background: var(--track); color: var(--ink); font-weight: 700; }
+
+/* ---------- Weekly / Monthly switch ---------- */
+.cal { margin-top: 6px; }
+
+.seg {
+  display: grid; grid-template-columns: 1fr 1fr;
+  background: var(--track);
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+.seg button {
+  border: 0; background: none;
+  padding: 10px; border-radius: 11px;
+  font-weight: 700; color: var(--muted);
+  transition: background .35s var(--ease-out), color .35s var(--ease-out);
+}
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+
+.cal-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 2px 0 12px;
+}
+.cal-range { font-weight: 700; font-size: 1rem; }
+
+/* ---------- Week strip ---------- */
+.wk-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+
+.wk-day {
+  border: 0; background: var(--surface);
+  border-radius: 16px;
+  padding: 10px 0 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--ink);
+  transition: transform .25s var(--ease-out), background .35s var(--ease-out), color .35s var(--ease-out);
+}
+.wk-day:active { transform: scale(.95); }
+.wk-name { font-size: .66rem; font-weight: 700; color: var(--muted); }
+.wk-num { font-size: 1.05rem; font-weight: 800; }
+.wk-dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 3px; background: transparent; }
+.wk-dot.on { background: var(--teal); }
+.wk-day.today .wk-num { color: var(--teal); }
+.wk-day.sel { background: var(--ink); color: var(--paper); }
+.wk-day.sel .wk-name { color: var(--paper); opacity: .7; }
+.wk-day.sel .wk-dot.on { background: var(--marigold); }
+
+/* ---------- Day list and tiles ---------- */
+.cal-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.cal-day-label { margin: 0 2px 2px; font-weight: 700; color: var(--muted); font-size: .9rem; }
+
+.cal-empty {
+  color: var(--muted); text-align: center;
+  padding: 18px; border-radius: var(--radius);
+  border: 1.5px dashed var(--line);
+}
+
+/* Weekly tile, styled like the reference: pill, title, tag. Long text is cut to one line. */
+.cal-tile {
+  --tc: #3A6FF7;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  width: 100%; min-width: 0;
+  border: 0; text-align: left;
+  border-radius: 20px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--tc) 14%, var(--surface));
+  color: var(--ink);
+  transition: transform .25s var(--ease-out);
+}
+.cal-tile:active { transform: scale(.985); }
+
+.ct-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+.ct-pill {
+  min-width: 0;
+  background: var(--surface); color: var(--ink);
+  border-radius: 99px;
+  padding: 5px 11px;
+  font-size: .8rem; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 1px 0 var(--line);
+}
+.ct-ico { color: var(--tc); display: grid; place-items: center; flex: none; }
+.ct-ico .ico { width: 22px; height: 22px; }
+
+.ct-title {
+  min-width: 0; font-weight: 800; font-size: 1.02rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ct-tag {
+  align-self: flex-start;
+  background: var(--surface); color: var(--tc);
+  font-weight: 700; font-size: .74rem;
+  border-radius: 99px; padding: 4px 10px;
+  white-space: nowrap;
+}
+
+/* ---------- Monthly grid ---------- */
+.mo-weekdays {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center; font-size: .7rem; font-weight: 700; color: var(--muted);
+  margin-bottom: 6px;
+}
+.mo-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+
+.mo-cell {
+  min-width: 0; height: 88px;
+  border: 0; border-radius: 12px;
+  background: var(--surface); color: var(--ink);
+  padding: 6px 4px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  overflow: hidden;
+  text-align: left;
+}
+.mo-cell.out { opacity: .38; }
+.mo-cell.sel { outline: 2px solid var(--teal); outline-offset: -2px; }
+.mo-num {
+  align-self: flex-start;
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  font-size: .78rem; font-weight: 700;
+  border-radius: 99px;
+}
+.mo-cell.today .mo-num { background: var(--marigold); color: var(--ink); }
+
+/* Names only. Anything that does not fit is clipped, so nothing spills out of the cell. */
+.mo-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; overflow: hidden; }
+.mo-chip {
+  display: block; min-width: 0;
+  background: color-mix(in srgb, var(--tc) 22%, transparent);
+  border-left: 3px solid var(--tc);
+  border-radius: 6px;
+  padding: 2px 4px;
+  font-size: .64rem; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Compact row under the monthly grid: name and time, cut to one line */
+.cal-row {
+  --tc: #3A6FF7;
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-width: 0;
+  border: 0; text-align: left;
+  background: var(--surface); color: var(--ink);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.cr-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tc); flex: none; }
+.cr-title {
+  flex: 1; min-width: 0;
+  font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cr-time { flex: none; color: var(--muted); font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Settings rows ---------- */
+.set-row {
+  width: 100%; border: 0;
+  font: inherit; font-weight: 600; color: var(--ink);
+  text-align: left;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.set-row .ico { color: var(--muted); }

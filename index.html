@@ -13,17 +13,17 @@
   <title>Planner</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="tickets.css">
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
   <header class="topbar">
-    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"></button>
     <span class="brand">Planner</span>
+    <button class="icon-plain settings-btn" id="settingsBtn" data-nav="settings" aria-label="Settings"></button>
   </header>
 
-  <div class="overlay" id="overlay"></div>
-  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
-
   <main id="app" class="app"></main>
+
+  <nav class="toolbar" id="toolbar" aria-label="Main"></nav>
 
   <div class="sheet" id="sheet" aria-hidden="true">
     <div class="sheet-card" role="dialog" aria-modal="true">
@@ -39,6 +39,7 @@
   <script src="vendor/jsqr.js"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="tickets.js"></script>
+  <script src="calendar.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
