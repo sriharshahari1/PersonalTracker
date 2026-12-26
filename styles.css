@@ -298,13 +298,14 @@ input:focus, select:focus { outline: none; border-color: var(--teal); }
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 60;
-  transform: translate(-50%, 140%);
+  transform: translate(-50%, 160px);
+  opacity: 0; visibility: hidden; pointer-events: none;
   background: var(--ink); color: var(--paper);
   padding: 12px 18px; border-radius: 14px; font-weight: 600; font-size: .92rem;
   max-width: calc(100% - 40px);
-  transition: transform .45s var(--ease-out);
+  transition: transform .45s var(--ease-out), opacity .3s var(--ease-out), visibility .45s;
 }
-.toast.show { transform: translate(-50%, 0); }
+.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 
 /* ---------- Icons ---------- */
 .ico { width: 22px; height: 22px; flex: none; display: block; }
@@ -321,6 +322,13 @@ input:focus, select:focus { outline: none; border-color: var(--teal); }
 .icon-plain.danger { color: #C0392B; }
 .icon-plain .ico { width: 22px; height: 22px; }
 
+/* Back arrow and add button: heavier stroke, add button sized to the page title */
+.icon-plain.back .ico,
+.icon-plain.add .ico { stroke-width: 2.4; }
+.icon-plain.add { width: 44px; height: 44px; }
+.icon-plain.add .ico { width: 30px; height: 30px; }
+.icon-plain.back .ico { width: 24px; height: 24px; }
+
 /* Page title row: back arrow sits right before the page name */
 .page-title { display: flex; align-items: center; gap: 6px; }
 .page-title .back { margin-left: -8px; }
@@ -329,6 +337,13 @@ input:focus, select:focus { outline: none; border-color: var(--teal); }
 /* Drawer navigation with icons */
 .nav-item { display: flex; align-items: center; gap: 12px; }
 .nav-item .ico { width: 20px; height: 20px; }
+
+/* Date and time inputs stay inside their side-by-side boxes */
+.two > * { min-width: 0; }
+input[type="date"], input[type="time"] {
+  min-width: 0; max-width: 100%;
+  -webkit-appearance: none; appearance: none;
+}
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {

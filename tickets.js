@@ -639,7 +639,7 @@
       <section class="page-enter">
         <div class="page-head">
           <div class="page-title"><button class="icon-plain back" data-nav="home" aria-label="Back to home">${Icons.svg('arrow-left')}</button><h1>Tickets</h1></div>
-          <button class="icon-plain" data-tk-act="new" aria-label="New ticket">${Icons.svg('plus')}</button>
+          <button class="icon-plain add" data-tk-act="new" aria-label="New ticket">${Icons.svg('plus')}</button>
         </div>
         ${body}
       </section>`;

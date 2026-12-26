@@ -270,7 +270,7 @@
       <section class="page-enter">
         <div class="page-head">
           <div class="page-title">${backBtn()}<h1>Goals</h1></div>
-          <button class="icon-plain" data-act="new" aria-label="New goal">${Icons.svg('plus')}</button>
+          <button class="icon-plain add" data-act="new" aria-label="New goal">${Icons.svg('plus')}</button>
         </div>
         <div class="stack">${list}</div>
       </section>`;
