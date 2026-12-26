@@ -7,15 +7,23 @@
 
   /* ---------- Categories ---------- */
   const CATEGORIES = {
-    flight:  { label: 'Flight',       color: '#3A6FF7', travel: true },
-    train:   { label: 'Train',        color: '#1B998B', travel: true },
-    bus:     { label: 'Bus',          color: '#E08E00', travel: true },
-    movie:   { label: 'Movie',        color: '#9B5DE5', travel: false },
-    hotel:   { label: 'Hotel',        color: '#E0479E', travel: false },
-    concert: { label: 'Concert pass', color: '#EF476F', travel: false },
-    custom:  { label: 'Custom',       color: '#5B6478', travel: false }
+    transport: { label: 'Transport', color: '#3A6FF7', icon: 'flight' },
+    movie:     { label: 'Movie',     color: '#9B5DE5', icon: 'movie' },
+    hotel:     { label: 'Hotel',     color: '#E0479E', icon: 'hotel' },
+    custom:    { label: 'Custom',    color: '#5B6478', icon: 'custom' }
   };
-  const CATEGORY_ORDER = ['flight', 'train', 'bus', 'movie', 'hotel', 'concert', 'custom'];
+  const TRANSPORT = {
+    flight: { label: 'Flight', color: '#3A6FF7' },
+    train:  { label: 'Train',  color: '#1B998B' },
+    bus:    { label: 'Bus',    color: '#E08E00' }
+  };
+  const ORDER = ['transport', 'movie', 'hotel', 'custom'];
+  const NAME_FIELD = {
+    transport: { label: 'Booking name', placeholder: 'e.g. 6E 234 or Express 12627' },
+    movie:     { label: 'Movie title',  placeholder: 'e.g. Dune Part Two' },
+    hotel:     { label: 'Hotel name',   placeholder: 'e.g. Taj Lake Palace' },
+    custom:    { label: 'Title',        placeholder: 'e.g. Gym day pass' }
+  };
 
   const ICONS = {
     flight: '<path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/>',
@@ -23,7 +31,6 @@
     bus: '<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17v3M16 17v3"/><circle cx="8.5" cy="14" r=".9"/><circle cx="15.5" cy="14" r=".9"/>',
     movie: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 9l2-5h16l-2 5M8 4l3 5M13 4l3 5"/>',
     hotel: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.5"/>',
-    concert: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>',
     custom: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'
   };
 
@@ -48,17 +55,24 @@
   }[c]));
 
   function catInfo(t) {
-    const base = CATEGORIES[t.category] || CATEGORIES.custom;
-    return { ...base, label: t.category === 'custom' ? (t.customLabel || 'Custom') : base.label };
+    if (t.category === 'transport') {
+      const tt = TRANSPORT[t.transportType] || TRANSPORT.flight;
+      return { label: tt.label, color: tt.color, iconKey: t.transportType || 'flight' };
+    }
+    if (t.category === 'custom') {
+      return { label: t.customLabel || 'Custom', color: CATEGORIES.custom.color, iconKey: 'custom' };
+    }
+    const c = CATEGORIES[t.category] || CATEGORIES.custom;
+    return { label: c.label, color: c.color, iconKey: c.icon };
   }
 
-  function icon(cat) {
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[cat] || ICONS.custom}</svg>`;
+  function icon(key) {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key] || ICONS.custom}</svg>`;
   }
 
-  function vehicle(cat) {
-    if (cat === 'train') return LOCO;
-    return `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[cat] || ICONS.custom}</svg>`;
+  function vehicle(transportType) {
+    if (transportType === 'train') return LOCO;
+    return `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[transportType] || ICONS.flight}</svg>`;
   }
 
   // 2026-12-27 -> 27/12/2026
@@ -76,6 +90,7 @@
   }
 
   function dayName(iso) {
+    if (!iso) return '';
     const [y, m, d] = iso.split('-').map(Number);
     return new Date(y, m - 1, d).toLocaleDateString('en-IN', { weekday: 'long' });
   }
@@ -85,9 +100,15 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
+  // Sort key: the date and time that matter for each category.
+  function sortKey(t) {
+    if (t.category === 'transport') return `${t.startDate} ${t.startTime || ''}`;
+    if (t.category === 'hotel') return `${t.checkInDate} ${t.checkInTime || ''}`;
+    return `${t.date} ${t.time || ''}`;
+  }
+
   function sorted(list) {
-    return [...list].sort((a, b) =>
-      `${a.date} ${a.startTime || ''}`.localeCompare(`${b.date} ${b.startTime || ''}`));
+    return [...list].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   }
 
   // Empty string when blank, null when it is not a valid web address.
@@ -114,33 +135,111 @@
     }
   }
 
+  /* ---------- Data migration from the earlier ticket model ---------- */
+  function migrateTicket(t) {
+    const base = {
+      id: t.id,
+      link: t.link || '',
+      mapLink: t.mapLink || '',
+      qr: t.qr || null,
+      createdAt: t.createdAt || Date.now(),
+      schema: 2
+    };
+    const name = t.name || '';
+    switch (t.category) {
+      case 'flight':
+      case 'train':
+      case 'bus':
+        return {
+          ...base, category: 'transport', transportType: t.category, name,
+          startDate: t.date || '', startTime: t.startTime || '', startPlace: t.from || '',
+          endDate: t.date || '', endTime: t.endTime || '', endPlace: t.to || ''
+        };
+      case 'movie':
+        return { ...base, category: 'movie', name, date: t.date || '', time: t.startTime || '', screen: '', seats: '' };
+      case 'hotel':
+        return {
+          ...base, category: 'hotel', name,
+          checkInDate: t.date || '', checkInTime: t.startTime || '', checkOutDate: '', checkOutTime: ''
+        };
+      case 'concert':
+        return { ...base, category: 'custom', customLabel: 'Concert pass', name, date: t.date || '', time: t.startTime || '' };
+      default:
+        return { ...base, category: 'custom', customLabel: t.customLabel || 'Custom', name, date: t.date || '', time: t.startTime || '' };
+    }
+  }
+
+  // Returns true if anything changed, so the caller can save.
+  function migrateAll() {
+    const s = ctx.getState();
+    if (!Array.isArray(s.tickets)) s.tickets = [];
+    let changed = false;
+    s.tickets = s.tickets.map((t) => {
+      if (t.schema === 2) return t;
+      changed = true;
+      return migrateTicket(t);
+    });
+    return changed;
+  }
+
   /* ---------- Wallet-style card ---------- */
+  function endpoint(place, date, time, side) {
+    return `
+      <div class="place ${side}">
+        <b>${esc(place)}</b>
+        <small>${fmtDate(date)}</small>
+        <small>${fmtTime(time)}</small>
+      </div>`;
+  }
+
+  function cardBody(t) {
+    if (t.category === 'transport') {
+      return `
+        <p class="tk-name">${esc(t.name)}</p>
+        <div class="route">
+          ${endpoint(t.startPlace, t.startDate, t.startTime, 'start')}
+          <div class="vehicle">${vehicle(t.transportType)}</div>
+          ${endpoint(t.endPlace, t.endDate, t.endTime, 'end')}
+        </div>`;
+    }
+
+    if (t.category === 'movie') {
+      return `
+        <h3 class="tk-title">${esc(t.name)}</h3>
+        <dl class="tk-facts">
+          <div><dt>Date</dt><dd>${fmtDate(t.date)}</dd></div>
+          <div><dt>Time</dt><dd>${fmtTime(t.time)}</dd></div>
+          ${t.screen ? `<div><dt>Screen</dt><dd>${esc(t.screen)}</dd></div>` : ''}
+          ${t.seats ? `<div><dt>Seats</dt><dd>${esc(t.seats)}</dd></div>` : ''}
+        </dl>`;
+    }
+
+    if (t.category === 'hotel') {
+      return `
+        <h3 class="tk-title">${esc(t.name)}</h3>
+        <div class="route stay">
+          ${endpoint('Check in', t.checkInDate, t.checkInTime, 'start')}
+          ${endpoint('Check out', t.checkOutDate, t.checkOutTime, 'end')}
+        </div>`;
+    }
+
+    return `
+      <h3 class="tk-title">${esc(t.name)}</h3>
+      <p class="tk-time">${dayName(t.date)}${t.date ? ', ' : ''}${fmtTime(t.time)}</p>`;
+  }
+
   function cardHTML(t, opts = {}) {
     const info = catInfo(t);
-    const interactive = opts.interactive ? ` data-tk-act="open" data-id="${t.id}"` : '';
+    const interactive = opts.interactive ? ` data-tk-act="open" data-id="${esc(t.id)}"` : '';
+    const headDate = t.category === 'transport' ? t.startDate
+      : t.category === 'hotel' ? t.checkInDate
+      : t.date;
 
     const head = `
       <header class="tk-head">
-        <span class="tk-cat">${icon(t.category)}<span>${esc(info.label)}</span></span>
-        <span class="tk-date">${fmtDate(t.date)}</span>
+        <span class="tk-cat">${icon(info.iconKey)}<span>${esc(info.label)}</span></span>
+        <span class="tk-date">${fmtDate(headDate)}</span>
       </header>`;
-
-    let body;
-    if (info.travel) {
-      body = `
-        <p class="tk-name">${esc(t.name)}</p>
-        <div class="route">
-          <div class="place"><b>${esc(t.from)}</b><small>${fmtTime(t.startTime)}</small></div>
-          <div class="vehicle">${vehicle(t.category)}</div>
-          <div class="place end"><b>${esc(t.to)}</b><small>${fmtTime(t.endTime)}</small></div>
-        </div>
-        ${t.subtext ? `<p class="tk-sub">${esc(t.subtext)}</p>` : ''}`;
-    } else {
-      body = `
-        <h3 class="tk-title">${esc(t.name)}</h3>
-        ${t.subtext ? `<p class="tk-sub">${esc(t.subtext)}</p>` : ''}
-        <p class="tk-time">${dayName(t.date)}, ${fmtTime(t.startTime)}</p>`;
-    }
 
     const links = [
       t.link ? `<a class="tk-btn" href="${esc(t.link)}" target="_blank" rel="noopener">Open ticket</a>` : '',
@@ -150,7 +249,7 @@
     return `
       <article class="tk-card" style="--tc:${info.color}"${interactive}>
         ${head}
-        <div class="tk-body">${body}</div>
+        <div class="tk-body">${cardBody(t)}</div>
         ${t.qr ? `<div class="tk-perf"></div><div class="tk-qr"><div class="qr-box">${qrSVG(t.qr)}</div></div>` : ''}
         ${links ? `<div class="tk-perf"></div><div class="tk-actions">${links}</div>` : ''}
       </article>`;
@@ -160,61 +259,120 @@
     return `
       ${cardHTML(t)}
       <div class="stack" style="margin-top:14px">
-        <button class="btn block" data-tk-act="edit" data-id="${t.id}">Edit ticket</button>
-        <button class="btn block danger" data-tk-act="delete" data-id="${t.id}">Delete ticket</button>
+        <button class="btn block" data-tk-act="edit" data-id="${esc(t.id)}">Edit ticket</button>
+        <button class="btn block danger" data-tk-act="delete" data-id="${esc(t.id)}">Delete ticket</button>
       </div>`;
   }
 
   /* ---------- Form ---------- */
   function formHTML(t) {
     const v = {
-      category: 'flight', customLabel: '', name: '', date: todayISO(),
-      startTime: '', endTime: '', from: '', to: '', subtext: '', link: '', mapLink: '', qr: '',
+      category: 'transport', transportType: 'flight', customLabel: '', name: '',
+      date: todayISO(), time: '', screen: '', seats: '',
+      startDate: todayISO(), startTime: '', startPlace: '',
+      endDate: todayISO(), endTime: '', endPlace: '',
+      checkInDate: todayISO(), checkInTime: '', checkOutDate: todayISO(), checkOutTime: '',
+      link: '', mapLink: '', qr: '',
       ...(t || {})
     };
-    const options = CATEGORY_ORDER.map((k) =>
+
+    const categoryOptions = ORDER.map((k) =>
       `<option value="${k}" ${v.category === k ? 'selected' : ''}>${CATEGORIES[k].label}</option>`).join('');
+    const typeOptions = Object.keys(TRANSPORT).map((k) =>
+      `<option value="${k}" ${v.transportType === k ? 'selected' : ''}>${TRANSPORT[k].label}</option>`).join('');
+    const nameField = NAME_FIELD[v.category] || NAME_FIELD.custom;
 
     return `
       <h2>${t ? 'Edit ticket' : 'New ticket'}</h2>
-      <form data-form="ticket" data-id="${t ? t.id : ''}" class="stack" style="margin-top:14px">
+      <form data-form="ticket" data-id="${t ? esc(t.id) : ''}" class="stack" style="margin-top:14px">
+
         <label>Category
-          <select name="category">${options}</select>
+          <select name="category">${categoryOptions}</select>
+        </label>
+
+        <label data-only="transport">Transport type
+          <select name="transportType">${typeOptions}</select>
         </label>
 
         <label data-only="custom">Category name
           <input name="customLabel" maxlength="24" placeholder="e.g. Gym pass" value="${esc(v.customLabel)}">
         </label>
 
-        <label>Title
-          <input name="name" required maxlength="50" placeholder="e.g. 6E 234 or Dune Part Two" value="${esc(v.name)}">
+        <label><span data-name-label>${nameField.label}</span>
+          <input name="name" required maxlength="50" data-name-input placeholder="${nameField.placeholder}" value="${esc(v.name)}">
         </label>
 
-        <label>Date
-          <input name="date" type="date" required value="${v.date}">
-        </label>
-
-        <div class="two">
-          <label><span data-start-label>Start time</span>
-            <input name="startTime" type="time" required value="${v.startTime}">
+        <div class="two" data-only="movie custom">
+          <label>Date
+            <input name="date" type="date" required value="${esc(v.date)}">
           </label>
-          <label data-only="travel">End time
-            <input name="endTime" type="time" value="${v.endTime}">
+          <label>Time
+            <input name="time" type="time" required value="${esc(v.time)}">
           </label>
         </div>
 
-        <div class="two" data-only="travel">
-          <label>From
-            <input name="from" maxlength="40" placeholder="Mumbai" value="${esc(v.from)}">
+        <div class="two" data-only="movie">
+          <label>Screen (optional)
+            <input name="screen" maxlength="10" placeholder="e.g. 4" value="${esc(v.screen)}">
           </label>
-          <label>To
-            <input name="to" maxlength="40" placeholder="Goa" value="${esc(v.to)}">
+          <label>Seat numbers (optional)
+            <input name="seats" maxlength="40" placeholder="e.g. H7, H8" value="${esc(v.seats)}">
           </label>
         </div>
 
-        <label>Subtext (optional)
-          <input name="subtext" maxlength="80" placeholder="Seat, gate, screen, room…" value="${esc(v.subtext)}">
-        </label>
+        <fieldset class="tk-section" data-only="transport">
+          <legend>Start</legend>
+          <div class="two">
+            <label>Date
+              <input name="startDate" type="date" required value="${esc(v.startDate)}">
+            </label>
+            <label>Time
+              <input name="startTime" type="time" required value="${esc(v.startTime)}">
+            </label>
+          </div>
+          <label>Place
+            <input name="startPlace" maxlength="60" placeholder="e.g. Mumbai Central" required value="${esc(v.startPlace)}">
+          </label>
+        </fieldset>
+
+        <fieldset class="tk-section" data-only="transport">
+          <legend>End</legend>
+          <div class="two">
+            <label>Date
+              <input name="endDate" type="date" required value="${esc(v.endDate)}">
+            </label>
+            <label>Time
+              <input name="endTime" type="time" required value="${esc(v.endTime)}">
+            </label>
+          </div>
+          <label>Place
+            <input name="endPlace" maxlength="60" placeholder="e.g. Goa Madgaon" required value="${esc(v.endPlace)}">
+          </label>
+        </fieldset>
+
+        <fieldset class="tk-section" data-only="hotel">
+          <legend>Check in</legend>
+          <div class="two">
+            <label>Date
+              <input name="checkInDate" type="date" required value="${esc(v.checkInDate)}">
+            </label>
+            <label>Time
+              <input name="checkInTime" type="time" required value="${esc(v.checkInTime)}">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="tk-section" data-only="hotel">
+          <legend>Check out</legend>
+          <div class="two">
+            <label>Date
+              <input name="checkOutDate" type="date" required value="${esc(v.checkOutDate)}">
+            </label>
+            <label>Time
+              <input name="checkOutTime" type="time" required value="${esc(v.checkOutTime)}">
+            </label>
+          </div>
+        </fieldset>
 
         <label>Ticket link (optional)
           <input name="link" type="url" inputmode="url" placeholder="https://" value="${esc(v.link)}">
@@ -239,19 +397,22 @@
       </form>`;
   }
 
-  // Show only the fields that match the chosen category.
+  // Show only the fields for the chosen category. Hidden fields are disabled so they are not saved.
   function syncForm(form) {
     if (!form) return;
     const cat = form.elements.category.value;
-    const info = CATEGORIES[cat] || CATEGORIES.custom;
+
     form.querySelectorAll('[data-only]').forEach((el) => {
-      const key = el.dataset.only;
-      const show = key === 'custom' ? cat === 'custom' : key === 'travel' ? info.travel : true;
+      const show = el.dataset.only.split(' ').includes(cat);
       el.hidden = !show;
       el.querySelectorAll('input, select').forEach((input) => { input.disabled = !show; });
     });
-    const startLabel = form.querySelector('[data-start-label]');
-    if (startLabel) startLabel.textContent = info.travel ? 'Start time' : 'Time';
+
+    const field = NAME_FIELD[cat] || NAME_FIELD.custom;
+    const labelEl = form.querySelector('[data-name-label]');
+    const inputEl = form.querySelector('[data-name-input]');
+    if (labelEl) labelEl.textContent = field.label;
+    if (inputEl) inputEl.placeholder = field.placeholder;
   }
 
   function openForm(t) {
@@ -326,7 +487,7 @@
 
     const video = overlay.querySelector('video');
     video.srcObject = stream;
-    try { await video.play(); } catch { /* the stream starts on its own on most devices */ }
+    try { await video.play(); } catch { /* most devices start the stream on their own */ }
 
     const canvas = document.createElement('canvas');
     const g = canvas.getContext('2d', { willReadFrequently: true });
@@ -365,7 +526,7 @@
   async function removeTicket(id) {
     const state = ctx.getState();
     const ticket = state.tickets.find((t) => t.id === id);
-    if (!ticket || !confirm(`Delete "${ticket.name}"?`)) return;
+    if (!ticket || !confirm('Delete this ticket?')) return;
     state.tickets = state.tickets.filter((t) => t.id !== id);
     ctx.closeSheet();
     await ctx.save();
@@ -400,34 +561,60 @@
     const d = new FormData(form);
     const text = (key) => String(d.get(key) || '').trim();
     const category = text('category') || 'custom';
-    const info = CATEGORIES[category] || CATEGORIES.custom;
 
-    const values = {
+    const base = {
       category,
-      customLabel: category === 'custom' ? text('customLabel') : '',
       name: text('name'),
-      date: text('date'),
-      startTime: text('startTime'),
-      endTime: info.travel ? text('endTime') : '',
-      from: info.travel ? text('from') : '',
-      to: info.travel ? text('to') : '',
-      subtext: text('subtext'),
       link: normalizeUrl(text('link')),
       mapLink: normalizeUrl(text('mapLink')),
-      qr: text('qr') || null
+      qr: text('qr') || null,
+      schema: 2
     };
 
-    if (category === 'custom' && !values.customLabel) {
-      ctx.toast('Name your custom category');
-      return true;
+    let values;
+    if (category === 'transport') {
+      values = {
+        ...base,
+        transportType: text('transportType') || 'flight',
+        startDate: text('startDate'), startTime: text('startTime'), startPlace: text('startPlace'),
+        endDate: text('endDate'), endTime: text('endTime'), endPlace: text('endPlace')
+      };
+    } else if (category === 'movie') {
+      values = { ...base, date: text('date'), time: text('time'), screen: text('screen'), seats: text('seats') };
+    } else if (category === 'hotel') {
+      values = {
+        ...base,
+        checkInDate: text('checkInDate'), checkInTime: text('checkInTime'),
+        checkOutDate: text('checkOutDate'), checkOutTime: text('checkOutTime')
+      };
+    } else {
+      values = { ...base, category: 'custom', customLabel: text('customLabel'), date: text('date'), time: text('time') };
+      if (!values.customLabel) {
+        ctx.toast('Name your custom category');
+        return true;
+      }
     }
-    if (info.travel && (!values.from || !values.to)) {
-      ctx.toast('Add both the start and the end place');
-      return true;
-    }
+
     if (values.link === null || values.mapLink === null) {
       ctx.toast('Links need to be valid web addresses');
       return true;
+    }
+
+    if (category === 'transport') {
+      const start = `${values.startDate} ${values.startTime}`;
+      const end = `${values.endDate} ${values.endTime}`;
+      if (end < start) {
+        ctx.toast('The end is before the start');
+        return true;
+      }
+    }
+    if (category === 'hotel') {
+      const checkIn = `${values.checkInDate} ${values.checkInTime}`;
+      const checkOut = `${values.checkOutDate} ${values.checkOutTime}`;
+      if (checkOut < checkIn) {
+        ctx.toast('Check-out is before check-in');
+        return true;
+      }
     }
 
     const tickets = ctx.getState().tickets;
@@ -446,10 +633,11 @@
   }
 
   function pageHTML() {
-    const list = sorted(ctx.getState().tickets || []);
+    migrateAll();
+    const list = sorted(ctx.getState().tickets);
     const body = list.length
       ? `<div class="tk-stack">${list.map((t) => cardHTML(t, { interactive: true })).join('')}</div>`
-      : '<div class="empty">No tickets yet. Save flights, trains, movies, hotel bookings, or any pass you want to open quickly.</div>';
+      : '<div class="empty">No tickets yet. Save flights, trains, buses, movies, hotel stays, or any pass you want to open quickly.</div>';
 
     return `
       <section class="page-enter">
@@ -464,7 +652,8 @@
   /* ---------- Setup ---------- */
   function init(context) {
     ctx = context;
-    if (!Array.isArray(ctx.getState().tickets)) ctx.getState().tickets = [];
+    const changed = migrateAll();
+    if (changed) ctx.save();
 
     fileInput = document.createElement('input');
     fileInput.type = 'file';

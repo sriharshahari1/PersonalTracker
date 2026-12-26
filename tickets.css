@@ -29,16 +29,16 @@
 .tk-body { padding: 18px; }
 .tk-name { margin: 0 0 12px; color: var(--muted); font-weight: 600; font-size: .85rem; }
 .tk-title { margin: 0; font-size: 1.3rem; letter-spacing: -0.01em; line-height: 1.2; }
-.tk-sub { margin: 6px 0 0; color: var(--muted); font-size: .94rem; }
 .tk-time { margin: 14px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Travel route: start place, vehicle, end place, with times under each place */
+/* Route: start place, vehicle, end place, with date and time under each place */
 .route {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 8px;
 }
+.route.stay { grid-template-columns: 1fr 1fr; margin-top: 16px; }
 .place b { display: block; font-size: 1.05rem; line-height: 1.25; word-break: break-word; }
 .place small {
   display: block; margin-top: 4px;
@@ -55,6 +55,14 @@
 .loco .win { fill: var(--surface); }
 .loco .wheel { fill: var(--tc); stroke: var(--surface); stroke-width: 3; }
 .loco .rail { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+
+/* Movie details grid */
+.tk-facts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px;
+  margin: 14px 0 0;
+}
+.tk-facts dt { font-size: .76rem; color: var(--muted); font-weight: 600; }
+.tk-facts dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Dashed perforation, like a paper ticket */
 .tk-perf { margin: 0 18px; border-top: 2px dashed var(--line); }
@@ -80,6 +88,16 @@
   transition: transform .2s var(--ease-out);
 }
 .tk-btn:active { transform: scale(.97); }
+
+/* ---------- Form sections ---------- */
+.tk-section {
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px 14px;
+  margin: 0;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.tk-section legend { font-weight: 700; font-size: .9rem; padding: 0 6px; color: var(--ink); }
 
 /* ---------- QR field in the form ---------- */
 .qr-field { display: flex; flex-direction: column; gap: 8px; }
