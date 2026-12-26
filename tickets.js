@@ -25,13 +25,9 @@
     custom:    { label: 'Title',        placeholder: 'e.g. Gym day pass' }
   };
 
-  const ICONS = {
-    flight: '<path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/>',
-    train: '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 17l-2 4M15 17l2 4"/><circle cx="9" cy="14" r=".9"/><circle cx="15" cy="14" r=".9"/>',
-    bus: '<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17v3M16 17v3"/><circle cx="8.5" cy="14" r=".9"/><circle cx="15.5" cy="14" r=".9"/>',
-    movie: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 9l2-5h16l-2 5M8 4l3 5M13 4l3 5"/>',
-    hotel: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="1.5"/>',
-    custom: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'
+  // Which Iconoir icon each ticket type uses.
+  const TICKET_ICON = {
+    flight: 'airplane', train: 'train', bus: 'bus', movie: 'movie', hotel: 'bed', custom: 'label'
   };
 
   // Locomotive illustration for trains. Colours come from the card's --tc variable.
@@ -67,12 +63,12 @@
   }
 
   function icon(key) {
-    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key] || ICONS.custom}</svg>`;
+    return Icons.svg(TICKET_ICON[key] || TICKET_ICON.custom);
   }
 
   function vehicle(transportType) {
     if (transportType === 'train') return LOCO;
-    return `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[transportType] || ICONS.flight}</svg>`;
+    return Icons.svg(TICKET_ICON[transportType] || TICKET_ICON.flight, 'vehicle-ico');
   }
 
   // 2026-12-27 -> 27/12/2026
@@ -642,8 +638,8 @@
     return `
       <section class="page-enter">
         <div class="page-head">
-          <h1>Tickets</h1>
-          <button class="btn primary" data-tk-act="new">New ticket</button>
+          <div class="page-title"><button class="icon-plain back" data-nav="home" aria-label="Back to home">${Icons.svg('arrow-left')}</button><h1>Tickets</h1></div>
+          <button class="icon-plain" data-tk-act="new" aria-label="New ticket">${Icons.svg('plus')}</button>
         </div>
         ${body}
       </section>`;

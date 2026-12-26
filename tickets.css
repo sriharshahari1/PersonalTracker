@@ -49,7 +49,7 @@
 
 .vehicle { width: 96px; display: grid; place-items: center; }
 .vehicle svg { width: 96px; height: auto; display: block; }
-.vehicle svg:not(.loco) { width: 64px; height: 64px; stroke: var(--tc); }
+.vehicle .vehicle-ico { width: 64px; height: 64px; color: var(--tc); }
 
 .loco .body { fill: var(--tc); }
 .loco .win { fill: var(--surface); }

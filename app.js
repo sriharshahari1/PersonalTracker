@@ -67,6 +67,9 @@
   const fmt = (n) => Number((+n || 0).toFixed(2)).toLocaleString('en-IN');
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
+  // Back arrow shown before the page title. It returns to the home page.
+  const backBtn = () => `<button class="icon-plain back" data-nav="home" aria-label="Back to home">${Icons.svg('arrow-left')}</button>`;
+
   const WIN_LABEL = { day: 'today', week: 'this week', month: 'this month' };
   const WIN_NAME = { day: 'Daily', week: 'Weekly', month: 'Monthly' };
 
@@ -154,6 +157,7 @@
     $('#drawer').classList.toggle('open', open);
     $('#overlay').classList.toggle('show', open);
     $('#menuBtn').setAttribute('aria-expanded', String(open));
+    $('#menuBtn').innerHTML = Icons.svg(open ? 'xmark' : 'menu');
     $('#drawer').setAttribute('aria-hidden', String(!open));
     if (open) renderDrawer();
   }
@@ -161,6 +165,8 @@
   const NAV = [
     ['home', 'Home'], ['goals', 'Goals'], ['money', 'Money'], ['tickets', 'Tickets'], ['calendar', 'Calendar']
   ];
+
+  const NAV_ICON = { home: 'home', goals: 'trophy', money: 'wallet', tickets: 'ticket', calendar: 'calendar' };
 
   function renderDrawer() {
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -174,7 +180,7 @@
         </div>
       </div>
       <nav class="menu">
-        ${NAV.map(([v, label]) => `<button class="nav-item ${view === v ? 'active' : ''}" data-nav="${v}">${label}</button>`).join('')}
+        ${NAV.map(([v, label]) => `<button class="nav-item ${view === v ? 'active' : ''}" data-nav="${v}">${Icons.svg(NAV_ICON[v])}<span>${label}</span></button>`).join('')}
       </nav>
       <div class="menu-foot">
         <button class="row" data-act="theme"><span>Dark mode</span><span class="switch ${dark ? 'on' : ''}"></span></button>
@@ -184,14 +190,7 @@
   }
 
   /* ---------- Views ---------- */
-  const ICONS = {
-    goals: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
-    money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
-    tickets: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'
-  };
-
-  const icon = (v) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[v]}</svg>`;
+  const icon = (v) => Icons.svg(NAV_ICON[v]);
 
   function sectionCard(v, title, sub, live) {
     return `
@@ -261,8 +260,8 @@
               <p class="muted">${fmt(g.target)} ${esc(g.unit)} a year · ${fmt(goalStats(g).per)} ${esc(g.unit)} ${WIN_NAME[g.window].toLowerCase()}</p>
             </div>
             <div class="row-actions">
-              <button class="icon-small" data-act="edit" data-id="${g.id}" aria-label="Edit ${esc(g.name)}">✎</button>
-              <button class="icon-small danger" data-act="delete" data-id="${g.id}" aria-label="Delete ${esc(g.name)}">✕</button>
+              <button class="icon-plain" data-act="edit" data-id="${g.id}" aria-label="Edit ${esc(g.name)}">${Icons.svg('edit-pencil')}</button>
+              <button class="icon-plain danger" data-act="delete" data-id="${g.id}" aria-label="Delete ${esc(g.name)}">${Icons.svg('trash')}</button>
             </div>
           </div>`).join('')
       : '<div class="empty">Add a goal, like "12 books a year", and split it into days, weeks or months.</div>';
@@ -270,8 +269,8 @@
     return `
       <section class="page-enter">
         <div class="page-head">
-          <h1>Goals</h1>
-          <button class="btn primary" data-act="new">New goal</button>
+          <div class="page-title">${backBtn()}<h1>Goals</h1></div>
+          <button class="icon-plain" data-act="new" aria-label="New goal">${Icons.svg('plus')}</button>
         </div>
         <div class="stack">${list}</div>
       </section>`;
@@ -281,7 +280,7 @@
     const label = NAV.find(([key]) => key === v)?.[1] || 'This section';
     return `
       <section class="page-enter">
-        <div class="page-head"><h1>${label}</h1></div>
+        <div class="page-head"><div class="page-title">${backBtn()}<h1>${label}</h1></div></div>
         <div class="empty">${label} arrives in the next version.</div>
       </section>`;
   }
@@ -526,6 +525,7 @@
 
   /* ---------- Boot ---------- */
   async function init() {
+    $('#menuBtn').innerHTML = Icons.svg('menu');
     await load();
     window.PlannerTickets.init({
       getState: () => state,

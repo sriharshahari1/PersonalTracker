@@ -16,15 +16,8 @@
 </head>
 <body>
   <header class="topbar">
-    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"></button>
     <span class="brand">Planner</span>
-    <button class="home-btn" data-nav="home" aria-label="Go to home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 11l9-7 9 7v8a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/>
-      </svg>
-    </button>
   </header>
 
   <div class="overlay" id="overlay"></div>
@@ -42,6 +35,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
 
+  <script src="icons.js"></script>
   <script src="vendor/jsqr.js"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="tickets.js"></script>

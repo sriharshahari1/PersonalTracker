@@ -1,10 +1,11 @@
 // Bump CACHE when you change any app file, so phones pick up the new version.
-const CACHE = 'planner-v4';
+const CACHE = 'planner-v5';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './tickets.css',
+  './icons.js',
   './app.js',
   './tickets.js',
   './vendor/jsqr.js',

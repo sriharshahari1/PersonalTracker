@@ -59,26 +59,14 @@ button { cursor: pointer; }
 
 .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
 
-.home-btn {
-  margin-left: auto;
-  width: 42px; height: 42px;
-  border: 0; border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink);
-  display: grid; place-items: center;
-  box-shadow: 0 1px 0 var(--line);
-  transition: transform .2s var(--ease-out);
-}
-.home-btn svg { width: 22px; height: 22px; }
-.home-btn:active { transform: scale(.94); }
+
 
 .menu-btn {
-  width: 42px; height: 42px;
-  border: 0; border-radius: 12px;
-  background: var(--surface);
-  display: grid; place-content: center; gap: 5px;
-  box-shadow: 0 1px 0 var(--line);
+  width: 42px; height: 42px; padding: 0;
+  border: 0; background: none; color: var(--ink);
+  display: grid; place-items: center;
 }
+.menu-btn .ico { width: 26px; height: 26px; }
 
 .menu-btn span {
   display: block; width: 18px; height: 2px; border-radius: 2px;
@@ -317,6 +305,30 @@ input:focus, select:focus { outline: none; border-color: var(--teal); }
   transition: transform .45s var(--ease-out);
 }
 .toast.show { transform: translate(-50%, 0); }
+
+/* ---------- Icons ---------- */
+.ico { width: 22px; height: 22px; flex: none; display: block; }
+
+/* Icon-only button: no fill, no border, just the outline */
+.icon-plain {
+  width: 40px; height: 40px; padding: 0;
+  border: 0; background: none; color: var(--ink);
+  display: grid; place-items: center;
+  border-radius: 10px;
+  transition: transform .2s var(--ease-out), color .2s;
+}
+.icon-plain:active { transform: scale(.9); }
+.icon-plain.danger { color: #C0392B; }
+.icon-plain .ico { width: 22px; height: 22px; }
+
+/* Page title row: back arrow sits right before the page name */
+.page-title { display: flex; align-items: center; gap: 6px; }
+.page-title .back { margin-left: -8px; }
+.page-title h1 { margin: 0; }
+
+/* Drawer navigation with icons */
+.nav-item { display: flex; align-items: center; gap: 12px; }
+.nav-item .ico { width: 20px; height: 20px; }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
